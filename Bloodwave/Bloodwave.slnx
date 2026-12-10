@@ -1,7 +1,0 @@
-<Solution>
-  <Configurations>
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="Bloodwave/Bloodwave.vcxproj" Id="a1a2d5d0-90cf-4a7c-bbba-f2cf2544bfd5" />
-</Solution>
