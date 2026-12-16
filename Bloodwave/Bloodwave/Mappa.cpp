@@ -4,14 +4,32 @@
 #define IMM2D_IMPLEMENTATION
 #include "immediate2d.h"
 #include <iostream>
-using namespace std;
+#include <vector>
+#include <cmath>
+
+struct Proiettile {
+    // posizione
+    float x = 0;
+    float y = 0;  
+    // spostamento a ogni frame
+    float vx = 0;
+    float vy = 0;   
+};
 
 void run() {
     UseDoubleBuffering(true);   // evita lo sfarfallio
 
-    int x = 310, y = 230;       // posizione del giocatore
-    const int lato = 20;        
-    const int velocita = 4;
+    int x = 510, y = 375;       // posizione del giocatore
+    const int lato = 20;
+    const int velocita = 3;
+
+    bool sparato = false;
+    // posizione del proiettile
+    int px = 0;
+    int py = 0;      
+    // spostamento a ogni frame
+    int vx = 0;
+    int vy = 0;
 
     while (true) {
 
@@ -27,11 +45,36 @@ void run() {
         if (y < 0) y = 0;
         if (y > IMM2D_HEIGHT - lato) y = IMM2D_HEIGHT - lato;
 
-        // 2. disegna
+        // disegna
         Clear(Black);
-        DrawRectangle(0,0,IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White);
+        DrawRectangle(0, 0, IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White);
         DrawRectangle(x, y, lato, lato, LightGreen);
+        if (sparato) DrawCircle(px, py, 4, Yellow);
         Present();
+
+        // se clicco e non c'è già un proiettile, sparo
+        if (LeftMousePressed() && !sparato) {
+            sparato = true;
+            px = x + lato / 2;
+            py = y + lato / 2;
+            int dx = MouseX() - px;
+            int dy = MouseY() - py;
+            double dist = sqrt((double)(dx * dx + dy * dy));   // Pitagorawa
+            if (dist > 0) {
+                vx = (int)round(dx / dist * 12);   // 12 = velocità del colpo
+                vy = (int)round(dy / dist * 12);
+            }
+            else {
+                sparato = false;                   // click esattamente sul centro
+            }
+        }
+
+        if (sparato) {
+            px += vx;
+            py += vy;
+            if (px < 0 || px > IMM2D_WIDTH || py < 0 || py > IMM2D_HEIGHT)
+                sparato = false;    // quando il proiettile e' uscito posso risparare
+        }
 
         Wait(16);               // circa 60 frame al secondo
     }
