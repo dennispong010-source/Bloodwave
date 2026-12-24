@@ -70,8 +70,8 @@ void run() {
         }
         // disegna
         Clear(Black);
-        if (PlayerVivo)DrawRectangle(0, 0, IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White);
-        DrawRectangle(x, y, lato, lato, LightGreen);
+        DrawRectangle(0, 0, IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White);
+        if (PlayerVivo) DrawRectangle(x, y, lato, lato, LightGreen);
         if (sparato) DrawCircle(px, py, 4, Yellow);
         if (nemicoVivo) DrawRectangle((int)nx, (int)ny, lato, lato, LightRed);
         Present();
@@ -120,8 +120,8 @@ void run() {
         //se il nemico tocca il giocatore
         if (nemicoVivo && PlayerVivo && x >= nx && x <= nx + lato && y >= ny && y <= ny + lato) {
             vita -= 25;
-            colpito = false;
-            if (vita <= 0) PlayerVivo = false;
+            if (vita <= 0)
+                PlayerVivo = false;
         }
 
         Wait(16);               // circa 60 frame al secondo
