@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Mappa.cpp">
+    <ClCompile Include="Main.cpp">
       <Filter>File di origine</Filter>
     </ClCompile>
   </ItemGroup>
