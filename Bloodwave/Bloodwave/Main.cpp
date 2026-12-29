@@ -38,8 +38,18 @@ void run() {
     const int velocita = 3;
     int hpPlayer = 100;
     const int attesaDanno = 60;
+    
+    // Dash
+    int ricaricaDash = 0;
+    const int attesaDash = 120;
 
+    int durataDash = 0;
+    const int velocitaDash = 15;
 
+    double dashX = 0;
+    double dashY = 0;
+
+    bool spazioPrima = false;
 
 
     // ====================================================================== P R O I E T T I L I =============================================================================================
@@ -71,17 +81,75 @@ void run() {
     const int pausaOndata = 300;
    
     
+    // ================================================================ M E D I K I T ============================================================================================================
+
+    bool medikitPresente = false;
+    int medikitX = 0;
+    int medikitY = 0;
     
-    
+    const int latoMedikit = 18;
+    const int curaMedikit = 25;
     
     
     while (true) {
 
-        // leggi i tasti
-        if (GetAsyncKeyState('W') & 0x8000) y -= velocita;
-        if (GetAsyncKeyState('S') & 0x8000) y += velocita;
-        if (GetAsyncKeyState('A') & 0x8000) x -= velocita;
-        if (GetAsyncKeyState('D') & 0x8000) x += velocita;
+        // Lettura direzione movimento
+        int mx = 0;
+        int my = 0;
+
+        if (GetAsyncKeyState('W') & 0x8000) my--;
+        if (GetAsyncKeyState('S') & 0x8000) my++;
+        if (GetAsyncKeyState('A') & 0x8000) mx--;
+        if (GetAsyncKeyState('D') & 0x8000) mx++;
+
+        // Ricarica dash
+        if (ricaricaDash > 0) {
+            ricaricaDash--;
+        }
+
+        bool spazioPremuto =
+            (GetAsyncKeyState(VK_SPACE) & 0x8000) != 0;
+
+        // Attivazione dash
+        if (PlayerVivo && spazioPremuto &&
+            !spazioPrima && ricaricaDash == 0) {
+
+            dashX = mx;
+            dashY = my;
+
+            // Se il giocatore è fermo, scatta verso il mouse
+            if (mx == 0 && my == 0) {
+                dashX = MouseX() - (x + lato / 2);
+                dashY = MouseY() - (y + lato / 2);
+            }
+
+            double distanza = sqrt(dashX * dashX + dashY * dashY);
+
+            if (distanza > 0) {
+                dashX /= distanza;
+                dashY /= distanza;
+
+                durataDash = 6;
+                ricaricaDash = attesaDash;
+            }
+        }
+
+        spazioPrima = spazioPremuto;
+
+        // Movimento del giocatore
+        if (PlayerVivo) {
+
+            if (durataDash > 0) {
+                x += (int)round(dashX * velocitaDash);
+                y += (int)round(dashY * velocitaDash);
+
+                durataDash--;
+            }
+            else {
+                x += mx * velocita;
+                y += my * velocita;
+            }
+        }
 
         // resta dentro l'arena
         if (x < 0) x = 0;
@@ -133,6 +201,28 @@ void run() {
         if (hpPlayer > 0) {
             DrawRectangle(20, 20, hpPlayer * 2, 15, LightGreen);
         }
+
+        //barra di ricarica dash
+        DrawRectangle(20, 40, 200, 8, DarkGray, White);
+        int caricaDash = 200 * (attesaDash - ricaricaDash) / attesaDash;
+        if (caricaDash > 0) {
+            DrawRectangle(20, 40, caricaDash, 8, Yellow);
+        }
+
+        // Disegno medikit
+        if (medikitPresente) {
+
+            DrawRectangle(medikitX, medikitY,
+                latoMedikit, latoMedikit, White);
+
+            // Croce verticale
+            DrawRectangle(medikitX + 6, medikitY + 3,
+                6, 12, LightRed);
+
+            // Croce orizzontale
+            DrawRectangle(medikitX + 3, medikitY + 6,
+                12, 6, LightRed);
+        }
         Present();
 
 
@@ -150,7 +240,7 @@ void run() {
             float dy = MouseY() - p.y;
 
             float dist = sqrt(dx * dx + dy * dy);
-
+            
             if (dist > 0) {
                 p.vx = (dx / dist) * velocitaProiettili;
                 p.vy = (dy / dist) * velocitaProiettili;
@@ -191,6 +281,15 @@ void run() {
                     proiettili.erase(proiettili.begin() + i);
 
                     if (nemici[j].vita <= 0) {
+
+                        //probabilità di generare un medikit
+                        if (!medikitPresente && rand() % 4 == 0) {
+
+                            medikitX = (int)nemici[j].x;
+                            medikitY = (int)nemici[j].y;
+
+                            medikitPresente = true;
+                        }
                         nemici.erase(nemici.begin() + j);
                     }
 
@@ -223,8 +322,38 @@ void run() {
                 }
             }
         }
+
+        // Raccolta medikit
+        if (PlayerVivo && medikitPresente && hpPlayer < 100 &&
+            x < medikitX + latoMedikit &&
+            x + lato > medikitX &&
+            y < medikitY + latoMedikit &&
+            y + lato > medikitY) {
+
+            if (hpPlayer >= 100 - curaMedikit) {
+                hpPlayer = 100;
+            }
+            else {
+                hpPlayer += curaMedikit;
+            }
+
+            medikitPresente = false;
+        }
+
             // Gestione delle ondate
             if (PlayerVivo && nemici.empty()) {
+
+                // Recupero vita a fine ondata
+                if (attesaOndata == 0) {
+
+                    if (hpPlayer >= 50) {
+                        hpPlayer = 100;
+                    }
+                    else {
+                        hpPlayer += 50;
+                    }
+                
+                }
 
                 attesaOndata++;
 
