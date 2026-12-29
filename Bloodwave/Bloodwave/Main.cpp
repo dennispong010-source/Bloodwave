@@ -25,6 +25,121 @@ struct Nemico {
     int ricaricaDanno = 0;
 };
 
+struct DannoVisivo {
+    float x;
+    float y;
+    int valore;
+    int durata;
+};
+
+
+// Disegno ogni cifra attraverso una matrice di 3 colonne e 5 righe
+void DisegnaCifra(int cifra, int x, int y) {
+
+    const char* numeri[10] = {
+        "111101101101111",
+        "010110010010111",
+        "111001111100111",
+        "111001111001111",
+        "101101111001001",
+        "111100111001111",
+        "111100111101111",
+        "111001001001001",
+        "111101111101111",
+        "111101111001111"
+    };
+
+    for (int r = 0; r < 5; r++) {
+        for (int c = 0; c < 3; c++) {
+
+            if (numeri[cifra][r * 3 + c] == '1') {
+
+                DrawRectangle(x + c * 2,
+                    y + r * 2,
+                    2, 2, White);
+            }
+        }
+    }
+}
+
+
+void DisegnaArena() {
+
+    Color pavimento = MakeColor(48, 53, 50);
+    Color giunture = MakeColor(30, 35, 33);
+    Color metallo = MakeColor(66, 72, 68);
+    Color gialloIndustriale = MakeColor(180, 145, 45);
+
+    Clear(pavimento);
+
+    // Pannelli del pavimento
+    for (int x = 0; x < IMM2D_WIDTH; x += 100) {
+        for (int y = 0; y < IMM2D_HEIGHT; y += 100) {
+
+            int tono = 48 + ((x + y) / 100 % 4) * 3;
+
+            DrawRectangle(
+                x, y, 100, 100,
+                MakeColor(tono, tono + 5, tono + 2),
+                giunture
+            );
+
+            // Bulloni dei pannelli
+            DrawCircle(x + 7, y + 7, 2, metallo);
+            DrawCircle(x + 93, y + 93, 2, metallo);
+        }
+    }
+
+    // Crepe del pavimento
+    for (int i = 0; i < 18; i++) {
+
+        int px = 40 + (i * 173) % (IMM2D_WIDTH - 80);
+        int py = 40 + (i * 127) % (IMM2D_HEIGHT - 80);
+
+        DrawLine(px, py, px + 13, py + 7,
+            1, giunture);
+
+        DrawLine(px + 13, py + 7, px + 20, py + 3,
+            1, giunture);
+
+        DrawLine(px + 20, py + 3, px + 29, py + 12,
+            1, giunture);
+    }
+
+    // Cornice metallica dell'arena
+    DrawRectangle(0, 0, IMM2D_WIDTH, 12, metallo);
+
+    DrawRectangle(0, IMM2D_HEIGHT - 12,
+        IMM2D_WIDTH, 12, metallo);
+
+    DrawRectangle(0, 0, 12, IMM2D_HEIGHT, metallo);
+
+    DrawRectangle(IMM2D_WIDTH - 12, 0,
+        12, IMM2D_HEIGHT, metallo);
+
+    // Segnaletica industriale
+    for (int i = 20; i < IMM2D_WIDTH - 25; i += 35) {
+
+        DrawLine(i, 2, i + 12, 10,
+            5, gialloIndustriale);
+
+        DrawLine(i, IMM2D_HEIGHT - 10,
+            i + 12, IMM2D_HEIGHT - 2,
+            5, gialloIndustriale);
+    }
+
+    // Marcatura centrale dell'arena
+    DrawCircle(IMM2D_WIDTH / 2,
+        IMM2D_HEIGHT / 2,
+        90, Transparent, metallo);
+
+    DrawCircle(IMM2D_WIDTH / 2,
+        IMM2D_HEIGHT / 2,
+        100, Transparent, metallo);
+}
+
+
+
 void run() {
     UseDoubleBuffering(true);   // evita lo sfarfallio
     srand((unsigned int)time(nullptr));
@@ -91,6 +206,13 @@ void run() {
     const int curaMedikit = 25;
     
     
+
+    //=========================================== D a n n i   F l u t t u a n t i =================================================================================================================
+    
+    std::vector<DannoVisivo> danniVisivi;
+
+
+
     while (true) {
 
         // Lettura direzione movimento
@@ -171,45 +293,202 @@ void run() {
         }
              
         // disegna
-        Clear(Black);
-        DrawRectangle(0, 0, IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White); //mappa
+        //==================================== disegno della mappa ===================================
+        DisegnaArena();
 
-        if (PlayerVivo) DrawRectangle(x, y, lato, lato, LightGreen); //sagoma giocatore
+        // ============ Grafica giocatore =========
+        if (PlayerVivo) {
 
+            int cx = x + lato / 2;
+            int cy = y + lato / 2;
+
+            // Direzione verso il mouse
+            double miraX = MouseX() - cx;
+            double miraY = MouseY() - cy;
+
+            double distMira = sqrt(miraX * miraX +
+                miraY * miraY);
+
+            if (distMira > 0) {
+                miraX /= distMira;
+                miraY /= distMira;
+            }
+            else {
+                miraX = 1;
+                miraY = 0;
+            }
+
+            // Ombra del personaggio
+            DrawCircle(cx + 2, cy + 3, 11, Black);
+
+            // Corpo
+            DrawCircle(cx, cy, 10, DarkGray);
+            DrawCircle(cx, cy, 8, LightGreen);
+
+            // Spalle
+            DrawCircle(
+                cx + (int)(-miraY * 8),
+                cy + (int)(miraX * 8),
+                4, DarkGray
+            );
+
+            DrawCircle(
+                cx + (int)(miraY * 8),
+                cy + (int)(-miraX * 8),
+                4, DarkGray
+            );
+
+            // Arma orientata verso il mouse
+            for (int k = 7; k <= 20; k++) {
+
+                int armaX = cx + (int)(miraX * k);
+                int armaY = cy + (int)(miraY * k);
+
+                DrawCircle(armaX, armaY, 3, Black);
+                DrawCircle(armaX, armaY, 2, DarkGray);
+            }
+
+            // Casco del giocatore
+            DrawCircle(cx, cy, 6, Black);
+            DrawCircle(cx, cy, 4, LightGreen);
+        }
+
+        // ========== Grafica proiettili ================
         for (int i = 0; i < (int)proiettili.size(); i++) {
-            DrawCircle(                   //sagoma proiettili
+
+            float vx = proiettili[i].vx;
+            float vy = proiettili[i].vy;
+
+            float dist = sqrt(vx * vx + vy * vy);
+
+            if (dist > 0) {
+
+                vx /= dist;
+                vy /= dist;
+
+                // Scia del proiettile
+                for (int k = 14; k > 0; k -= 2) {
+
+                    int sciaX = (int)(proiettili[i].x - vx * k);
+                    int sciaY = (int)(proiettili[i].y - vy * k);
+
+                    int raggio = 1;
+
+                    if (k < 8) {
+                        raggio = 2;
+                    }
+
+                    DrawCircle(sciaX, sciaY, raggio, Yellow);
+                }
+            }
+
+            // Corpo del proiettile
+            DrawCircle(
                 (int)proiettili[i].x,
                 (int)proiettili[i].y,
-                4,
-                Yellow
+                4, Yellow
+            );
+
+            // Centro luminoso
+            DrawCircle(
+                (int)proiettili[i].x,
+                (int)proiettili[i].y,
+                2, White
             );
         }
 
+        //================= Grafica dei nemici ===============
+        for (int i = 0; i < (int)nemici.size(); i++) {
 
-        for (int i = 0; i < (int)nemici.size(); i++) {      //sagoma nemico
-            DrawRectangle(
-                (int)nemici[i].x,
-                (int)nemici[i].y,
-                lato,
-                lato,
-                LightRed
+            int cx = (int)nemici[i].x + lato / 2;
+            int cy = (int)nemici[i].y + lato / 2;
+
+            // Direzione verso il giocatore
+            double dx = x + lato / 2 - cx;
+            double dy = y + lato / 2 - cy;
+
+            double dist = sqrt(dx * dx + dy * dy);
+
+            if (dist > 0) {
+                dx /= dist;
+                dy /= dist;
+            }
+
+            // Ombra
+            DrawCircle(cx + 2, cy + 3, 11, Black);
+
+            // Corpo
+            DrawCircle(cx, cy, 10, Black);
+            DrawCircle(cx, cy, 8, LightRed);
+
+            // Braccio sinistro
+            DrawCircle(
+                cx + (int)(dx * 8 - dy * 6),
+                cy + (int)(dy * 8 + dx * 6),
+                4, LightRed
             );
-        } 
 
+            // Braccio destro
+            DrawCircle(
+                cx + (int)(dx * 8 + dy * 6),
+                cy + (int)(dy * 8 - dx * 6),
+                4, LightRed
+            );
 
-        DrawRectangle(20, 20, 200, 15, DarkGray, White); //sagoma health
+            // Testa
+            DrawCircle(cx, cy, 6, DarkGray);
+            DrawCircle(cx, cy, 4, LightRed);
+
+            // Occhi
+            DrawCircle(
+                cx + (int)(dx * 3 - dy * 2),
+                cy + (int)(dy * 3 + dx * 2),
+                1, Black
+            );
+
+            DrawCircle(
+                cx + (int)(dx * 3 + dy * 2),
+                cy + (int)(dy * 3 - dx * 2),
+                1, Black
+            );
+
+            //Barra della vita
+            int barraX = cx - 15;
+            int barraY = cy - 19;
+
+            if (barraY < 0) {
+                barraY = cy + 14;
+            }
+
+            int larghezzaVita = 30 * nemici[i].vita / 100;
+
+            DrawRectangle(barraX, barraY, 30, 5, Black);
+
+            if (nemici[i].vita > 60) {
+                DrawRectangle(barraX, barraY, larghezzaVita, 5, LightGreen);
+            }
+            else if (nemici[i].vita > 30) {
+                DrawRectangle(barraX, barraY, larghezzaVita, 5, Yellow);
+            }
+            else {
+                DrawRectangle(barraX, barraY, larghezzaVita, 5, LightRed);
+            }
+        }
+
+        //============= sagoma health ====================
+        DrawRectangle(20, 20, 200, 15, DarkGray, White); 
         if (hpPlayer > 0) {
             DrawRectangle(20, 20, hpPlayer * 2, 15, LightGreen);
         }
 
-        //barra di ricarica dash
+        //===================== barra di ricarica dash ===================
         DrawRectangle(20, 40, 200, 8, DarkGray, White);
         int caricaDash = 200 * (attesaDash - ricaricaDash) / attesaDash;
         if (caricaDash > 0) {
             DrawRectangle(20, 40, caricaDash, 8, Yellow);
         }
 
-        // Disegno medikit
+        //=========================== Disegno medikit ==========================
         if (medikitPresente) {
 
             DrawRectangle(medikitX, medikitY,
@@ -222,6 +501,31 @@ void run() {
             // Croce orizzontale
             DrawRectangle(medikitX + 3, medikitY + 6,
                 12, 6, LightRed);
+        }
+
+        // =========================== Animazione danni fluttuanti =====================================
+        for (int i = (int)danniVisivi.size() - 1; i >= 0; i--) { 
+
+            int numero = danniVisivi[i].valore;
+
+            int px = (int)danniVisivi[i].x - 7;
+            int py = (int)danniVisivi[i].y;
+
+            // Disegno delle decine
+            DisegnaCifra(numero / 10, px, py);
+
+            // Disegno delle unita
+            DisegnaCifra(numero % 10, px + 8, py);
+
+            // Il numero sale verso l'alto
+            danniVisivi[i].y -= 0.6f;
+
+            danniVisivi[i].durata--;
+
+            // Eliminazione del numero
+            if (danniVisivi[i].durata <= 0) {
+                danniVisivi.erase(danniVisivi.begin() + i);
+            }
         }
         Present();
 
@@ -278,7 +582,23 @@ void run() {
                     int dannoProiettile = 15 + rand() % 21;
                     nemici[j].vita -= dannoProiettile;
 
+                    // Creazione danno fluttuante
+                    DannoVisivo danno;
+
+                    danno.x = (float)nemici[j].x + lato / 2;
+                    danno.y = (float)nemici[j].y - 15;
+
+                    if (danno.y < 35) {
+                        danno.y = 35;
+                    }
+
+                    danno.valore = dannoProiettile;
+                    danno.durata = 45;
+
+                    danniVisivi.push_back(danno);
+
                     proiettili.erase(proiettili.begin() + i);
+
 
                     if (nemici[j].vita <= 0) {
 
@@ -342,18 +662,6 @@ void run() {
 
             // Gestione delle ondate
             if (PlayerVivo && nemici.empty()) {
-
-                // Recupero vita a fine ondata
-                if (attesaOndata == 0) {
-
-                    if (hpPlayer >= 50) {
-                        hpPlayer = 100;
-                    }
-                    else {
-                        hpPlayer += 50;
-                    }
-                
-                }
 
                 attesaOndata++;
 
