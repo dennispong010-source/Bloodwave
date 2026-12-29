@@ -6,6 +6,8 @@
 #include <iostream>
 #include <vector>
 #include <cmath>
+#include <cstdlib>
+#include <ctime>
 
 struct Proiettile {
     // posizione
@@ -16,8 +18,16 @@ struct Proiettile {
     float vy = 0;   
 };
 
+struct Nemico {
+    double x;
+    double y;
+    int vita;
+    int ricaricaDanno = 0;
+};
+
 void run() {
     UseDoubleBuffering(true);   // evita lo sfarfallio
+    srand((unsigned int)time(nullptr));
 
 
     // =================================================================== G I O C A T O R E ==================================================================================================
@@ -27,7 +37,6 @@ void run() {
     const int lato = 20;
     const int velocita = 3;
     int hpPlayer = 100;
-    int ricaricaDanno = 0;
     const int attesaDanno = 60;
 
 
@@ -46,18 +55,20 @@ void run() {
     
     // ====================================================================== N E M I C I ======================================================================================================
    
-    //nemico
-    double nx = 50, ny = 50;          // posizione del nemico
-    const double velNemico = 1.5;     // più lento del giocatore
+    const double velNemico = 1.5;
 
-    //vita nemico
-    int vita = 100;
-    bool nemicoVivo = true;
-
+    std::vector<Nemico> nemici = {
+        { 50, 50, 100 },
+        { 900, 50, 100 },
+        { 50, 60, 100 }
+    };
    
     
     // ====================================================================== O N D A T E =======================================================================================================
 
+    int ondata = 1;
+    int attesaOndata = 0;
+    const int pausaOndata = 300;
    
     
     
@@ -78,18 +89,25 @@ void run() {
         if (y < 0) y = 0;
         if (y > IMM2D_HEIGHT - lato) y = IMM2D_HEIGHT - lato;
 
-        // il nemico va verso il giocatore
-        double ex = x - nx;
-        double ey = y - ny;
-        double d = sqrt(ex * ex + ey * ey);
-        if (d > 1) {
-            nx += ex / d * velNemico;
-            ny += ey / d * velNemico;
+        // i nemici vanno verso il giocatore
+        for (int i = 0; i < (int)nemici.size(); i++) {
+            double ex = x - nemici[i].x;
+            double ey = y - nemici[i].y;
+
+            double d = sqrt(ex * ex + ey * ey);
+
+            if (d > 1) {
+                nemici[i].x += ex / d * velNemico;
+                nemici[i].y += ey / d * velNemico;
+            }
         }
+             
         // disegna
         Clear(Black);
         DrawRectangle(0, 0, IMM2D_WIDTH, IMM2D_HEIGHT, DarkGray, White); //mappa
+
         if (PlayerVivo) DrawRectangle(x, y, lato, lato, LightGreen); //sagoma giocatore
+
         for (int i = 0; i < (int)proiettili.size(); i++) {
             DrawCircle(                   //sagoma proiettili
                 (int)proiettili[i].x,
@@ -98,12 +116,25 @@ void run() {
                 Yellow
             );
         }
-        if (nemicoVivo) DrawRectangle((int)nx, (int)ny, lato, lato, LightRed); //sagoma nemico
+
+
+        for (int i = 0; i < (int)nemici.size(); i++) {      //sagoma nemico
+            DrawRectangle(
+                (int)nemici[i].x,
+                (int)nemici[i].y,
+                lato,
+                lato,
+                LightRed
+            );
+        } 
+
+
         DrawRectangle(20, 20, 200, 15, DarkGray, White); //sagoma health
         if (hpPlayer > 0) {
             DrawRectangle(20, 20, hpPlayer * 2, 15, LightGreen);
         }
         Present();
+
 
         //attesa ricarica
         if (ricarica > 0) {
@@ -143,48 +174,102 @@ void run() {
                 proiettili[i].y > IMM2D_HEIGHT) {
 
                 proiettili.erase(proiettili.begin() + i);
+                continue;
             }
 
-            // Proiettile colpisce il nemico
-            else if (nemicoVivo &&
-                proiettili[i].x >= nx &&
-                proiettili[i].x <= nx + lato &&
-                proiettili[i].y >= ny &&
-                proiettili[i].y <= ny + lato) {
+            // Collisione con uno dei nemici
+            for (int j = 0; j < (int)nemici.size(); j++) {
 
-                vita -= 25;
+                if (proiettili[i].x >= nemici[j].x &&
+                    proiettili[i].x <= nemici[j].x + lato &&
+                    proiettili[i].y >= nemici[j].y &&
+                    proiettili[i].y <= nemici[j].y + lato) {
 
-                proiettili.erase(proiettili.begin() + i);
+                    int dannoProiettile = 15 + rand() % 21;
+                    nemici[j].vita -= dannoProiettile;
 
-                if (vita <= 0) {
-                    nemicoVivo = false;
+                    proiettili.erase(proiettili.begin() + i);
+
+                    if (nemici[j].vita <= 0) {
+                        nemici.erase(nemici.begin() + j);
+                    }
+
+                    break;
                 }
             }
         }
 
-        //se il nemico viene sconfitto = false, nasce uno nuovo
-        if (!nemicoVivo) {
-            nx = 50;
-            ny = 50;
-            vita = 100;
-            nemicoVivo = true;
-        }
-        // Attesa tra i danni
-        if (ricaricaDanno > 0) {
-            ricaricaDanno--;
-        }
 
-        // Collisioni nemico-giocatore
-        if (nemicoVivo && PlayerVivo && ricaricaDanno == 0 && x < nx + lato && x + lato > nx && y < ny + lato && y + lato > ny) {
-            hpPlayer -= 25;
-            ricaricaDanno = attesaDanno;
+        // Collisioni nemici-giocatore
+        for (int i = 0; i < (int)nemici.size(); i++) {
 
-            if(hpPlayer <= 0){
-                hpPlayer = 0;
-                PlayerVivo = false;
+            // Ricarica individuale del nemico
+            if (nemici[i].ricaricaDanno > 0) {
+                nemici[i].ricaricaDanno--;
+            }
+
+            if (PlayerVivo && nemici[i].ricaricaDanno == 0 &&
+                x < nemici[i].x + lato &&
+                x + lato > nemici[i].x &&
+                y < nemici[i].y + lato &&
+                y + lato > nemici[i].y) {
+
+                hpPlayer -= 25;
+                nemici[i].ricaricaDanno = attesaDanno;
+
+                if (hpPlayer <= 0) {
+                    hpPlayer = 0;
+                    PlayerVivo = false;
+                }
             }
         }
-        
+            // Gestione delle ondate
+            if (PlayerVivo && nemici.empty()) {
+
+                attesaOndata++;
+
+                if (attesaOndata >= pausaOndata) {
+
+                    ondata++;
+                    attesaOndata = 0;
+
+                    int numeroNemici = 3 + (ondata - 1) * 2;
+
+                    for (int i = 0; i < numeroNemici; i++) {
+
+                        Nemico n;
+                        n.vita = 100;
+
+                        int bordo = rand() % 4;
+
+                        // Bordo superiore
+                        if (bordo == 0) {
+                            n.x = rand() % (IMM2D_WIDTH - lato);
+                            n.y = 0;
+                        }
+
+                        // Bordo inferiore
+                        else if (bordo == 1) {
+                            n.x = rand() % (IMM2D_WIDTH - lato);
+                            n.y = IMM2D_HEIGHT - lato;
+                        }
+
+                        // Bordo sinistro
+                        else if (bordo == 2) {
+                            n.x = 0;
+                            n.y = rand() % (IMM2D_HEIGHT - lato);
+                        }
+
+                        // Bordo destro
+                        else {
+                            n.x = IMM2D_WIDTH - lato;
+                            n.y = rand() % (IMM2D_HEIGHT - lato);
+                        }
+
+                        nemici.push_back(n);
+                    }
+                }
+            }
 
         Wait(16);               // circa 60 frame al secondo
     }
