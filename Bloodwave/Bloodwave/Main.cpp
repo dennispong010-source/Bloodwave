@@ -405,12 +405,175 @@ void DisegnaHUD(int hpPlayer, int ricaricaDash, int attesaDash,
     }
 }
 
+
+// ==================== MENU PRINCIPALE ====================
+
+bool PulsanteMenu(int x, int y, int larghezza,
+    int altezza, const char* testo) {
+
+    bool mouseSopra =
+        MouseX() >= x &&
+        MouseX() <= x + larghezza &&
+        MouseY() >= y &&
+        MouseY() <= y + altezza;
+
+    Color colore = MakeColor(40, 45, 43);
+
+    if (mouseSopra) {
+        colore = MakeColor(150, 40, 40);
+    }
+
+    DrawRectangle(x, y, larghezza, altezza,
+        colore, LightGray);
+
+    DrawString(x + larghezza / 2, y + 13,
+        testo, "Arial", 20, White, true);
+
+    return mouseSopra;
+}
+bool MenuPrincipale() {
+
+    bool mostraControlli = false;
+    bool clickPrima = LeftMousePressed();
+
+    while (true) {
+
+        DisegnaArena();
+
+        // Pannello centrale
+        DrawRectangle(260, 100, 500, 550,
+            MakeColor(20, 24, 22),
+            DarkGray);
+
+        // Titolo
+        DrawString(IMM2D_WIDTH / 2, 145,
+            "BLOOD", "Arial", 60,
+            MakeColor(210, 45, 45), true);
+
+        DrawString(IMM2D_WIDTH / 2, 240,
+            "WAVE", "Arial", 60,
+            White, true);
+
+        bool click = LeftMousePressed();
+        bool nuovoClick = click && !clickPrima;
+
+        if (!mostraControlli) {
+
+            bool play = PulsanteMenu(
+                350, 360, 320, 55, "PLAY");
+
+            bool controlli = PulsanteMenu(
+                350, 435, 320, 55, "CONTROLLI");
+
+            bool esci = PulsanteMenu(
+                350, 510, 320, 55, "ESCI");
+
+            if (nuovoClick && play) {
+
+                // Aspetta il rilascio del mouse.
+                while (LeftMousePressed()) {
+                    Wait(16);
+                }
+
+                return true;
+            }
+
+            if (nuovoClick && controlli) {
+                mostraControlli = true;
+            }
+
+            if (nuovoClick && esci) {
+                return false;
+            }
+        }
+        else {
+
+            DrawString(510, 355, "WASD - Movimento",
+                "Arial", 18, White, true);
+
+            DrawString(510, 395, "Mouse - Mira e sparo",
+                "Arial", 18, White, true);
+
+            DrawString(510, 435, "SPAZIO - Dash",
+                "Arial", 18, White, true);
+
+            bool indietro = PulsanteMenu(
+                350, 510, 320, 55, "INDIETRO");
+
+            if (nuovoClick && indietro) {
+                mostraControlli = false;
+            }
+        }
+
+        clickPrima = click;
+
+        Present();
+        Wait(16);
+    }
+}
+
+// ==================== GAME OVER ====================
+
+bool SchermataGameOver(int eliminazioni, int ondata) {
+
+    bool clickPrima = LeftMousePressed();
+
+    while (true) {
+
+        DisegnaArena();
+
+        DrawRectangle(260, 100, 500, 550,
+            MakeColor(20, 24, 22), DarkGray);
+
+        DrawString(510, 145, "GAME OVER",
+            "Arial", 42, LightRed, true);
+
+        std::string punteggio =
+            "Punteggio: " + std::to_string(eliminazioni * 100);
+
+        std::string testoOndata =
+            "Ondata raggiunta: " + std::to_string(ondata);
+
+        std::string testoEliminazioni =
+            "Eliminazioni: " + std::to_string(eliminazioni);
+
+        DrawString(510, 260, punteggio.c_str(),
+            "Arial", 26, Yellow, true);
+
+        DrawString(510, 320, testoOndata.c_str(),
+            "Arial", 20, White, true);
+
+        DrawString(510, 365, testoEliminazioni.c_str(),
+            "Arial", 20, White, true);
+
+        bool rigioca = PulsanteMenu(
+            350, 440, 320, 55, "RIGIOCA");
+
+        bool menu = PulsanteMenu(
+            350, 520, 320, 55, "MENU PRINCIPALE");
+
+        bool click = LeftMousePressed();
+        bool nuovoClick = click && !clickPrima;
+
+        if (nuovoClick && (rigioca || menu)) {
+
+            while (LeftMousePressed()) {
+                Wait(16);
+            }
+
+            return rigioca;
+        }
+
+        clickPrima = click;
+
+        Present();
+        Wait(16);
+    }
+}
+
 // ==================== PROGRAMMA PRINCIPALE ====================
 
-void run() {
-    UseDoubleBuffering(true);
-    std::srand((unsigned int)std::time(nullptr));
-
+bool GiocaPartita() {
     // Giocatore
     bool PlayerVivo = true;
     int x = 510, y = 375;
@@ -756,6 +919,28 @@ void run() {
             powerUpAttivo, durataPowerUp);
 
         Present();
+
+        // Fine partita
+        if (!PlayerVivo) {
+            return SchermataGameOver(eliminazioni, ondata);
+        }
+
         Wait(16);
     }
+}
+// ==================== PROGRAMMA PRINCIPALE ====================
+
+void run() {
+
+    UseDoubleBuffering(true);
+    std::srand((unsigned int)std::time(nullptr));
+
+    while (MenuPrincipale()) {
+
+        while (GiocaPartita()) {
+            // Inizia una nuova partita
+        }
+    }
+
+    CloseWindow();
 }
