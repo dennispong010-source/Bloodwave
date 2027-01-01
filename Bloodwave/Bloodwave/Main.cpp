@@ -282,18 +282,35 @@ void DisegnaMedikit(int x, int y, int lato) {
 }
 
 void DisegnaPowerUp(int x, int y, int lato, int tipo) {
+
     int cx = x + lato / 2;
     int cy = y + lato / 2;
 
     DrawCircle(cx, cy, 13, Black);
 
     if (tipo == 1) {
-        DrawCircle(cx, cy, 10, Yellow);
-        DrawString(cx, cy - 10, "R", "Arial", 12, Black, true);
+
+        // Rapid Fire - fulmine
+        DrawCircle(cx, cy, 11, Yellow);
+
+        DrawLine(cx + 2, cy - 8,
+            cx - 4, cy, 3, Black);
+
+        DrawLine(cx - 4, cy,
+            cx + 3, cy, 3, Black);
+
+        DrawLine(cx + 3, cy,
+            cx - 2, cy + 8, 3, Black);
     }
     else {
-        DrawCircle(cx, cy, 10, LightRed);
-        DrawString(cx, cy - 10, "P", "Arial", 12, White, true);
+
+        // Power Shot - proiettile
+        DrawCircle(cx, cy, 11, LightRed);
+
+        DrawLine(cx - 7, cy + 7,
+            cx + 4, cy - 4, 4, Yellow);
+
+        DrawCircle(cx + 4, cy - 4, 5, White);
     }
 }
 
@@ -431,12 +448,51 @@ bool PulsanteMenu(int x, int y, int larghezza,
 
     return mouseSopra;
 }
+//============ MELODIA MENù ======
+void MusicaMenu() {
+
+    PlayMusic(45, 300);
+    PlayMusic(52, 150);
+    PlayMusic(48, 300);
+    PlayMusic(51, 150);
+
+    PlayMusic(43, 300);
+    PlayMusic(50, 150);
+    PlayMusic(46, 300);
+    PlayMusic(40, 450);
+
+    PlayMusic(0, 200);
+}
+//======= MELODIA PARTITA =========
+void MusicaPartita() {
+
+    int note[40] = {
+        40, 0, 47, 43, 0, 46, 0, 0,
+        38, 0, 45, 41, 0, 43, 0, 0,
+        36, 0, 43, 48, 0, 46, 43, 0,
+        35, 0, 42, 45, 0, 47, 0, 0,
+        40, 43, 47, 0, 43, 40, 0, 0
+    };
+
+    for (int i = 0; i < 40; i++) {
+        PlayMusic(note[i], 400);
+    }
+}
+//==================================
 bool MenuPrincipale() {
 
     bool mostraControlli = false;
     bool clickPrima = LeftMousePressed();
 
+    unsigned long long prossimaMusica = 0;
+
     while (true) {
+
+        // Ripetizione musica del menu
+        if (GetTickCount64() >= prossimaMusica) {
+            MusicaMenu();
+            prossimaMusica = GetTickCount64() + 2400;
+        }
 
         DisegnaArena();
 
@@ -469,6 +525,8 @@ bool MenuPrincipale() {
                 350, 510, 320, 55, "ESCI");
 
             if (nuovoClick && play) {
+
+                ResetMusic();
 
                 // Aspetta il rilascio del mouse.
                 while (LeftMousePressed()) {
@@ -515,6 +573,8 @@ bool MenuPrincipale() {
 // ==================== GAME OVER ====================
 
 bool SchermataGameOver(int eliminazioni, int ondata) {
+
+    ResetMusic();
 
     bool clickPrima = LeftMousePressed();
 
@@ -636,9 +696,17 @@ bool GiocaPartita() {
 
     // ==================== CICLO DI GIOCO ====================
 
+    unsigned long long prossimaMusicaPartita = 0;
+
     while (true) {
 
-        //ddd Lettura dei tasti e dash
+        // Musica del combattimento
+        if (PlayerVivo && GetTickCount64() >= prossimaMusicaPartita) {
+            MusicaPartita();
+            prossimaMusicaPartita = GetTickCount64() + 16500;
+        }
+
+        //Lettura dei tasti e dash
 
         int mx = 0;
         int my = 0;
@@ -928,10 +996,12 @@ bool GiocaPartita() {
         Wait(16);
     }
 }
+
 // ==================== PROGRAMMA PRINCIPALE ====================
 
 void run() {
 
+    MusicaMenu();
     UseDoubleBuffering(true);
     std::srand((unsigned int)std::time(nullptr));
 
