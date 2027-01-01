@@ -21,11 +21,9 @@ Traguardo demo: movimento, combattimento, vita, ondate, sconfitta e riavvio funz
 
 Fase 2: Espansione del gioco
 [ ] 09. Dash (Importante): introdurre uno scatto nella direzione di movimento con invulnerabilità temporanea e tempo di ricarica.
-[ ] 10. Muri e ostacoli (Importante): bloccare giocatore, nemici e proiettili; gestire la visuale dei nemici e il movimento attorno agli ostacoli.
-[ ] 11. Personaggi e abilità (Importante): creare personaggi con statistiche e abilità diverse, attivabili con un tasto e con tempo di ricarica.
-[ ] 12. Mappe differenti (Importante): creare nuove arene riutilizzando le meccaniche già funzionanti.
+
 Fase 3: Menu e rifiniture
-[ ] 13. Menu e stati di gioco (Completamento): gestire menu iniziale, selezione di mappa e personaggio, partita e schermata di sconfitta.
-[ ] 14. Grafica e feedback (Extra): migliorare grafica, effetti dei colpi e interfaccia. Aggiungere suoni solo se supportati dalla libreria.
+[ ] 10. Menu e stati di gioco (Completamento): gestire menu iniziale, selezione di mappa e personaggio, partita e schermata di sconfitta.
+[ ] 11. Grafica e feedback (Extra): migliorare grafica, effetti dei colpi e interfaccia. Aggiungere suoni solo se supportati dalla libreria.
 Fase 4: Verifica finale
-[ ] 15. Test e bilanciamento (Finale): verificare collisioni, ondate, abilità, riavvio e difficoltà; correggere eventuali errori.
+[ ] 12. Test e bilanciamento (Finale): verificare collisioni, ondate, abilità, riavvio e difficoltà; correggere eventuali errori.
